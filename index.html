@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080c16">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Misterium FM — Central Musical</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#080c16;--panel:#101a2a;--panel2:#15253a;--cyan:#55e6f2;--violet:#9a7bff;--gold:#e8c98b;--muted:#91a0b5;--line:#26374d;--text:#edf4ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#1b3150 0,transparent 45%),var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#18283d;color:var(--text);padding:9px 12px;border-radius:10px}button:hover{border-color:var(--cyan)}button.primary{background:linear-gradient(120deg,#167b8c,#354d9b);border:0}button.danger{color:#ffb8b8}button:disabled{opacity:.4;cursor:not-allowed}
+header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:grid;place-items:center;color:#08111d;font-weight:900;font-size:20px}.brand h1{font-size:19px;letter-spacing:2px;margin:0}.brand small{color:var(--cyan);letter-spacing:2px}
+.status{color:var(--muted);font-size:12px}.layout{max-width:1250px;margin:auto;padding:18px;display:grid;grid-template-columns: minmax(0,1.5fr) minmax(280px,.8fr);gap:16px}
+.card{background:linear-gradient(155deg,rgba(21,37,58,.96),rgba(13,22,36,.98));border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}.card h2{font-size:15px;margin:0 0 13px;letter-spacing:.5px}.muted{color:var(--muted)}.hero{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.hero h2{font-size:22px;margin:0 0 4px}.hero p{margin:0;color:var(--muted)}.pill{border:1px solid #35616b;color:var(--cyan);padding:5px 9px;border-radius:99px;font-size:11px}
+.now{display:grid;grid-template-columns:70px 1fr;gap:13px;align-items:center}.art{width:70px;height:70px;border-radius:14px;background:linear-gradient(135deg,#172c48,#32285b);display:grid;place-items:center;font-size:28px;color:var(--cyan)}
+.tracktitle{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:15px}.controls button{min-width:42px}.seek{width:100%;accent-color:var(--cyan)}.time{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input[type=text],.row select{background:#0b1422;border:1px solid var(--line);color:var(--text);padding:9px;border-radius:9px;min-width:0}.row input[type=text]{flex:1}
+.list{max-height:340px;overflow:auto;margin-top:10px}.item{display:flex;align-items:center;gap:9px;padding:9px 7px;border-bottom:1px solid rgba(38,55,77,.7)}.item .meta{min-width:0;flex:1}.item .meta strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.item .meta small{color:var(--muted)}.item.active{background:#142d3b;border-radius:9px}.item button{padding:6px 9px}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#0b1422;border:1px solid var(--line);border-radius:12px;padding:11px}.stat b{font-size:21px;display:block;color:var(--cyan)}.stat small{color:var(--muted)}
+.soundgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.soundgrid button{min-height:54px;text-align:left}.soundgrid small{display:block;color:var(--muted);font-size:10px}
+footer{max-width:1250px;margin:0 auto;padding:0 18px 22px;color:var(--muted);font-size:11px}
+input[type=range]{accent-color:var(--cyan)}input[type=file]{display:none}.filelabel{display:inline-flex;align-items:center;gap:7px;border:1px dashed #46617b;border-radius:10px;padding:9px 12px;cursor:pointer;color:var(--cyan)}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.hero{grid-column:auto}.statgrid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:430px){.layout{padding:10px}.card{padding:13px}.statgrid{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="mark">M</div><div><h1>MISTERIUM FM</h1><small>SINTA A FREQUÊNCIA</small></div></div>
+ <div class="status" id="saveStatus">● Biblioteca local • Offline</div>
+</header>
+<main class="layout">
+ <section class="card hero">
+  <div><div class="pill">CENTRAL MUSICAL PRIVADA</div><h2>Seu estúdio começa aqui.</h2><p>Organize músicas, monte playlists e controle sua reprodução.</p></div>
+  <div class="row"><button id="installBtn" class="primary" hidden>Instalar aplicativo</button><button id="exportBtn">Exportar lista</button><label class="filelabel">Importar músicas<input id="musicFiles" type="file" accept="audio/*" multiple></label></div>
+ </section>
+ <section class="card">
+  <h2>▶ Reprodução atual</h2>
+  <div class="now"><div class="art">♫</div><div><div class="tracktitle" id="currentTitle">Nenhuma música selecionada</div><div class="muted" id="currentArtist">Importe arquivos para começar</div></div></div>
+  <div class="controls">
+   <button id="prevBtn" title="Anterior">|◀</button><button id="playBtn" class="primary" title="Reproduzir">▶</button><button id="nextBtn" title="Próxima">▶|</button>
+   <button id="shuffleBtn">🔀 Aleatório: não</button><button id="repeatBtn">↻ Repetir: não</button>
+  </div>
+  <input class="seek" id="seek" type="range" min="0" max="1000" value="0">
+  <div class="time"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+  <div class="row" style="margin-top:12px"><span class="muted">Volume</span><input id="volume" type="range" min="0" max="1" step=".01" value=".8" style="flex:1"><span id="volLabel">80%</span></div>
+  <audio id="audio" preload="metadata"></audio>
+ </section>
+ <section class="card">
+  <h2>Visão geral</h2>
+  <div class="statgrid"><div class="stat"><b id="trackCount">0</b><small>Músicas</small></div><div class="stat"><b id="playlistCount">0</b><small>Playlists</small></div><div class="stat"><b id="soundCount">0</b><small>Efeitos</small></div></div>
+  <p class="muted" style="margin:14px 0 6px">Modo AutoDJ</p>
+  <div class="row"><button id="autodjBtn" class="primary">Ativar AutoDJ</button><span class="muted" id="autodjState">Desativado</span></div>
+  <p class="muted" style="font-size:11px;margin-top:12px">O AutoDJ avança para a próxima faixa da fila. A reprodução depende de o navegador permitir áudio.</p>
+ </section>
+ <section class="card">
+  <h2>Biblioteca musical</h2>
+  <div class="row"><input id="search" type="text" placeholder="Buscar música ou artista…"><select id="genreFilter"><option value="">Todos os gêneros</option><option>MPB</option><option>Samba / Pagode</option><option>Sertanejo</option><option>Pop</option><option>Rock</option><option>Rap / Hip-hop</option><option>Trap</option><option>R&B</option><option>Eletrônica</option><option>Flashback</option><option>Outros</option></select></div>
+  <div class="list" id="library"><div class="muted">Sua biblioteca está vazia. Use “Importar músicas”.</div></div>
+ </section>
+ <section class="card">
+  <h2>Playlists</h2>
+  <div class="row"><input id="playlistName" type="text" placeholder="Nome da playlist"><button id="createPlaylist" class="primary">Criar</button></div>
+  <div class="list" id="playlists"><div class="muted">Nenhuma playlist criada.</div></div>
+  <p class="muted" style="font-size:11px">Use “Adicionar” ao lado de uma música para incluí-la na playlist selecionada.</p>
+ </section>
+ <section class="card" id="linkPlayerCard">
+  <h2>Link Player • reproduzir pela internet</h2>
+  <p class="muted" style="font-size:12px;margin-top:-5px">Cole um link de áudio, rádio online ou plataforma compatível. A reprodução depende do formato e das permissões da fonte.</p>
+  <div class="row"><input id="sourceUrl" type="text" inputmode="url" placeholder="https:// endereço da música ou rádio"><button id="validateSource" class="primary">Validar link</button></div>
+  <div id="sourceResult" class="muted" style="font-size:12px;margin-top:9px">Aguardando um endereço.</div>
+  <div id="sourcePlayer" style="margin-top:10px"></div>
+  <div class="row" style="margin-top:10px">
+   <button id="saveSource">Salvar nos favoritos</button>
+   <button id="addSourceQueue" class="primary" disabled>Adicionar à fila</button>
+  </div>
+  <div class="list" id="savedSources"><div class="muted">Nenhum link salvo.</div></div>
+ </section>
+ <section class="card">
+  <h2>Soundboard • efeitos e vinhetas</h2>
+  <div class="row"><label class="filelabel">Adicionar efeitos<input id="soundFiles" type="file" accept="audio/*" multiple></label></div>
+  <div class="soundgrid" id="soundboard" style="margin-top:12px"><span class="muted">Adicione seus próprios efeitos sonoros.</span></div>
+ </section>
+ <section class="card">
+  <h2>Fila de reprodução</h2>
+  <div class="row"><button id="clearQueue">Limpar fila</button><button id="queueLibrary">Enfileirar biblioteca</button></div>
+  <div class="list" id="queue"><div class="muted">Fila vazia.</div></div>
+ </section>
+ <section class="card">
+  <h2>Configuração e segurança</h2>
+  <p class="muted">Os arquivos importados ficam armazenados neste navegador e neste computador. Não são enviados para um servidor.</p>
+  <div class="row"><button id="backupBtn">Baixar backup dos dados</button><button id="clearBtn" class="danger">Apagar biblioteca local</button></div>
+  <p class="muted" style="font-size:11px">Faça backups regulares. Limpar os dados do navegador pode apagar sua biblioteca local.</p>
+ </section>
+</main>
+<footer>MISTERIUM FM • Versão 1.4 • Projeto local para uso em lives. A saída de áudio para o TikTok ainda precisa ser configurada e testada separadamente.</footer>
+<script>
+const DB='misterium-fm-db', STORE='files';
+let db, tracks=[], sounds=[], playlists=[], queue=[], currentId=null, autoDJ=false, shuffle=false, repeat=false, installPrompt=null, currentUrl=null;
+const $=id=>document.getElementById(id), audio=$('audio');
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
+function allFiles(){return new Promise((res,rej)=>{const r=tx().getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function putFile(obj){return new Promise((res,rej)=>{const r=tx('readwrite').add(obj);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function delFile(id){return new Promise((res,rej)=>{const r=tx('readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function fmt(s){if(!Number.isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ const q=$('search').value.toLowerCase(),g=$('genreFilter').value;
+ const visible=tracks.filter(t=>(!q||(t.name+' '+(t.artist||'')).toLowerCase().includes(q))&&(!g||t.genre===g));
+ $('trackCount').textContent=tracks.length;$('playlistCount').textContent=playlists.length;$('soundCount').textContent=sounds.length;
+ $('library').innerHTML=visible.length?visible.map(t=>`<div class="item ${t.id===currentId?'active':''}"><div class="meta"><strong>${esc(t.name)}</strong><small>${esc(t.genre||'Sem gênero')} • ${fmt(t.duration||0)}</small></div><button data-play="${t.id}">Tocar</button><button data-add="${t.id}">Adicionar</button><button data-del="${t.id}" class="danger">×</button></div>`).join(''):'<div class="muted">Nenhuma música encontrada.</div>';
+ $('playlists').innerHTML=playlists.length?playlists.map(p=>`<div class="item"><div class="meta"><strong>${esc(p.name)}</strong><small>${p.ids.length} faixa(s)</small></div><button data-loadpl="${p.id}">Carregar</button><button data-delpl="${p.id}" class="danger">×</button></div>`).join(''):'<div class="muted">Nenhuma playlist criada.</div>';
+ $('queue').innerHTML=queue.length?queue.map((id,i)=>{const t=tracks.find(x=>x.id===id);return t?`<div class="item"><div class="meta"><strong>${i+1}. ${esc(t.name)}</strong><small>${esc(t.genre||'')}</small></div><button data-qplay="${i}">Tocar</button><button data-qdel="${i}">×</button></div>`:''}).join(''):'<div class="muted">Fila vazia.</div>';
+ $('soundboard').innerHTML=sounds.length?sounds.map(s=>`<div class="item" style="align-items:stretch"><button data-sound="${s.id}" style="flex:1;text-align:left">♫ ${esc(s.name)}<small>Reproduzir efeito</small></button><button data-sounddel="${s.id}" class="danger" title="Remover efeito" aria-label="Remover efeito">Remover</button></div>`).join(''):'<span class="muted">Adicione seus próprios efeitos sonoros.</span>';
+}
+async function reload(){const files=await allFiles();tracks=files.filter(x=>x.kind==='track');sounds=files.filter(x=>x.kind==='sound');render()}
+function getTrack(id){return tracks.find(t=>t.id===id)}
+async function playTrack(id){const t=getTrack(id);if(!t)return;currentId=id;if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=null;}if(t.url){audio.src=t.url;}else{currentUrl=URL.createObjectURL(t.blob);audio.src=currentUrl;}audio.play().catch(()=>{});$('currentTitle').textContent=t.name;$('currentArtist').textContent=t.artist||t.genre||'Biblioteca Misterium';$('playBtn').textContent='Ⅱ';render()}
+function next(){if(!queue.length){if(autoDJ)queue=tracks.map(t=>t.id);else return}let id;if(shuffle&&queue.length>1){const opts=queue.filter(x=>x!==currentId);id=opts[Math.floor(Math.random()*opts.length)]||queue[0]}else{let idx=queue.indexOf(currentId);id=queue[(idx+1)%queue.length]}if(id)playTrack(id)}
+$('musicFiles').addEventListener('change',async e=>{for(const f of e.target.files){if(!f.type.startsWith('audio/'))continue;await putFile({kind:'track',name:f.name.replace(/\.[^.]+$/,''),artist:'',genre:'Outros',duration:0,blob:f,added:Date.now()})}await reload();$('saveStatus').textContent='● Músicas salvas neste navegador';e.target.value=''});
+$('soundFiles').addEventListener('change',async e=>{for(const f of e.target.files){if(f.type.startsWith('audio/'))await putFile({kind:'sound',name:f.name.replace(/\.[^.]+$/,''),blob:f})}await reload();e.target.value=''});
+$('library').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.play)playTrack(+b.dataset.play);if(b.dataset.add){queue.push(+b.dataset.add);render()}if(b.dataset.del){await delFile(+b.dataset.del);tracks=tracks.filter(t=>t.id!==+b.dataset.del);queue=queue.filter(x=>x!==+b.dataset.del);render()}});
+$('playlists').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.loadpl){const p=playlists.find(x=>x.id===+b.dataset.loadpl);queue=[...p.ids];render();if(queue[0])playTrack(queue[0])}if(b.dataset.delpl){playlists=playlists.filter(x=>x.id!==+b.dataset.delpl);savePlaylists();render()}});
+$('queue').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.qplay!==undefined)playTrack(queue[+b.dataset.qplay]);if(b.dataset.qdel!==undefined){queue.splice(+b.dataset.qdel,1);render()}});
+
+// LINK PLAYER — direct audio streams, YouTube and supported embeds
+let activeSource=null, activeEmbed=null;
+let savedSources=JSON.parse(localStorage.getItem('misterium-saved-sources')||'[]');
+function persistSources(){localStorage.setItem('misterium-saved-sources',JSON.stringify(savedSources))}
+function sourceKind(raw){
+ let u;try{u=new URL(raw)}catch(e){return {kind:'invalid',message:'Endereço inválido. Cole um link completo começando com https:// ou http://.'}}
+ if(!['http:','https:'].includes(u.protocol))return {kind:'invalid',message:'Por segurança, somente links HTTP ou HTTPS são aceitos.'};
+ const host=u.hostname.toLowerCase().replace(/^www\./,'');
+ const yt=host==='youtu.be'||host==='youtube.com'||host==='m.youtube.com'||host==='music.youtube.com';
+ if(yt){let id='';if(host==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0]||'';else if(u.pathname==='/watch')id=u.searchParams.get('v')||'';else if(/^\/(embed|shorts|live)\//.test(u.pathname))id=u.pathname.split('/')[2]||'';if(id)return {kind:'youtube',id,url:u.href,message:'YouTube detectado. Será reproduzido no player oficial incorporado.'};return {kind:'unsupported',url:u.href,message:'Link do YouTube não reconhecido. Cole o endereço de um vídeo ou transmissão pública.'}}
+ if(host==='open.spotify.com'||host==='spotify.com'){const m=u.pathname.match(/^\/(track|album|playlist|episode|show)\/([A-Za-z0-9]+)/);if(m)return {kind:'spotify',url:`https://open.spotify.com/embed/${m[1]}/${m[2]}`,original:u.href,message:'Spotify detectado. O player incorporado pode exigir conta ou oferecer prévias conforme o conteúdo.'};}
+ if(host==='soundcloud.com'||host.endsWith('.soundcloud.com'))return {kind:'soundcloud',url:u.href,message:'SoundCloud detectado. Será aberto no player oficial incorporado, se o conteúdo permitir.'};
+ const path=u.pathname.toLowerCase();
+ if(/\.(mp3|mpeg|mpga|wav|ogg|oga|opus|aac|m4a|flac)(\?|$)/.test(path+u.search))return {kind:'audio',url:u.href,message:'Possível arquivo de áudio direto. Vamos testar a reprodução.'};
+ if(/\.m3u8(\?|$)/.test(path+u.search))return {kind:'hls',url:u.href,message:'Stream HLS detectado. A reprodução depende do suporte do navegador e do servidor.'};
+ if(/\.pls(\?|$)|\.m3u(\?|$)/.test(path+u.search))return {kind:'playlist',url:u.href,message:'Link de lista de rádio detectado. Esta versão não interpreta listas M3U/PLS; tente o endereço direto do stream.'};
+ return {kind:'unknown',url:u.href,message:'Link externo reconhecido, mas não identificado como áudio direto ou player compatível. Se for rádio, procure o endereço direto do stream.'};
+}
+function renderSavedSources(){
+ $('savedSources').innerHTML=savedSources.length?savedSources.map((x,i)=>`<div class="item"><div class="meta"><strong>${esc(x.name||x.url)}</strong><small>${esc(x.type)} • ${esc(x.url)}</small></div><button data-sourceopen="${i}">Abrir</button><button data-sourcedel="${i}" class="danger">×</button></div>`).join(''):'<div class="muted">Nenhum link salvo.</div>';
+}
+function clearSourcePlayer(){if(activeEmbed){activeEmbed.remove();activeEmbed=null;}const el=$('sourcePlayer');el.innerHTML='';}
+function setSourceMessage(msg){$('sourceResult').textContent=msg;}
+function ytEmbed(id){return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`}
+async function validateSource(raw,save=false){
+ const info=sourceKind(raw.trim());activeSource=info;clearSourcePlayer();$('addSourceQueue').disabled=true;
+ if(info.kind==='invalid'||info.kind==='unsupported'||info.kind==='unknown'||info.kind==='playlist'){setSourceMessage(info.message);return}
+ setSourceMessage(info.message);
+ if(info.kind==='audio'||info.kind==='hls'){
+   const a=document.createElement('audio');a.controls=true;a.preload='none';a.style.width='100%';a.src=info.url;
+   if(info.kind==='hls'&&a.canPlayType('application/vnd.apple.mpegurl')===''){setSourceMessage('Este navegador não informou suporte nativo a HLS. Teste um link MP3/AAC direto ou use um player compatível.');}
+   $('sourcePlayer').appendChild(a);
+   a.addEventListener('error',()=>setSourceMessage('Não foi possível carregar esta fonte. Pode exigir autenticação, bloquear acesso externo (CORS/referer) ou estar indisponível.'));
+   a.addEventListener('canplay',()=>setSourceMessage('Fonte carregada. Toque em Reproduzir no player abaixo.'));
+   if(info.kind==='audio')$('addSourceQueue').disabled=false;
+   info.audioElement=true;
+  }else if(info.kind==='youtube'){
+   if(location.protocol==='file:'||location.protocol==='content:'){setSourceMessage('YouTube identificado. Para evitar o Erro 153, abra a Misterium FM por um endereço HTTPS publicado; arquivos locais content:// não fornecem a origem HTTP necessária. O player abaixo pode não funcionar nesta abertura local.');}
+   const iframe=document.createElement('iframe');iframe.src=ytEmbed(info.id);iframe.title='Player oficial do YouTube';iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.loading='lazy';iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';iframe.allowFullscreen=true;iframe.style='width:100%;aspect-ratio:16/9;border:0;border-radius:12px';$('sourcePlayer').appendChild(iframe);activeEmbed=iframe;
+ }else if(info.kind==='spotify'){
+   const iframe=document.createElement('iframe');iframe.src=info.url;iframe.title='Player incorporado do Spotify';iframe.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';iframe.style='width:100%;height:152px;border:0;border-radius:12px';$('sourcePlayer').appendChild(iframe);activeEmbed=iframe;
+ }else if(info.kind==='soundcloud'){
+   const iframe=document.createElement('iframe');iframe.src='https://w.soundcloud.com/player/?url='+encodeURIComponent(info.url)+'&auto_play=false';iframe.title='Player incorporado do SoundCloud';iframe.allow='autoplay';iframe.style='width:100%;height:166px;border:0;border-radius:12px';$('sourcePlayer').appendChild(iframe);activeEmbed=iframe;
+ }
+}
+$('validateSource').onclick=()=>validateSource($('sourceUrl').value);
+$('saveSource').onclick=()=>{
+ if(!activeSource||!activeSource.url||['invalid','unknown','unsupported','playlist'].includes(activeSource.kind)){setSourceMessage('Valide primeiro um link compatível antes de salvar.');return}
+ const url=activeSource.original||activeSource.url;
+ if(!savedSources.some(x=>x.url===url)){savedSources.push({url,type:activeSource.kind,name:$('sourceUrl').value.trim()});persistSources();renderSavedSources();setSourceMessage('Link salvo nos favoritos deste navegador.');}else setSourceMessage('Este link já está salvo.');
+};
+$('addSourceQueue').onclick=async()=>{
+ if(!activeSource||activeSource.kind!=='audio')return;
+ const url=activeSource.url;
+ const exists=tracks.some(t=>t.url===url);
+ if(exists){queue.push(tracks.find(t=>t.url===url).id);render();setSourceMessage('Fonte adicionada à fila.');return;}
+ const id=await putFile({kind:'track',name:$('sourceUrl').value.trim(),artist:'Fonte online',genre:'Rádio / Link',duration:0,url,added:Date.now()});
+ await reload();queue.push(id);render();setSourceMessage('Fonte adicionada à biblioteca e à fila.');
+};
+$('savedSources').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.sourcedel!==undefined){savedSources.splice(+b.dataset.sourcedel,1);persistSources();renderSavedSources();return;}
+ if(b.dataset.sourceopen!==undefined){const x=savedSources[+b.dataset.sourceopen];$('sourceUrl').value=x.url;validateSource(x.url);}
+});
+renderSavedSources();
+
+$('soundboard').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.sounddel){const id=+b.dataset.sounddel;await delFile(id);sounds=sounds.filter(x=>x.id!==id);render();return;}
+ if(b.dataset.sound){const s=sounds.find(x=>x.id===+b.dataset.sound);if(s){const a=new Audio(URL.createObjectURL(s.blob));a.volume=audio.volume;a.play().catch(()=>{})}}
+});
+$('createPlaylist').onclick=()=>{const n=$('playlistName').value.trim();if(!n)return;playlists.push({id:Date.now(),name:n,ids:[]});$('playlistName').value='';savePlaylists();render()};
+function savePlaylists(){localStorage.setItem('misterium-playlists',JSON.stringify(playlists))}
+$('library').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const chosen=playlists[playlists.length-1];if(chosen){chosen.ids.push(+b.dataset.add);savePlaylists();render()}});
+$('playBtn').onclick=()=>{if(!audio.src){if(queue[0])playTrack(queue[0]);else if(tracks[0])playTrack(tracks[0].id);return}if(audio.paused){audio.play();$('playBtn').textContent='Ⅱ'}else{audio.pause();$('playBtn').textContent='▶'}};
+$('nextBtn').onclick=next;$('prevBtn').onclick=()=>{if(audio.currentTime>3){audio.currentTime=0}else{let i=queue.indexOf(currentId);if(i>0)playTrack(queue[i-1]);else if(tracks[0])playTrack(tracks[0].id)}};
+$('shuffleBtn').onclick=()=>{shuffle=!shuffle;$('shuffleBtn').textContent='🔀 Aleatório: '+(shuffle?'sim':'não')};
+$('repeatBtn').onclick=()=>{repeat=!repeat;$('repeatBtn').textContent='↻ Repetir: '+(repeat?'sim':'não')};
+$('autodjBtn').onclick=()=>{autoDJ=!autoDJ;$('autodjState').textContent=autoDJ?'Ativado':'Desativado';$('autodjBtn').textContent=autoDJ?'Desativar AutoDJ':'Ativar AutoDJ';if(autoDJ&&!queue.length)queue=tracks.map(t=>t.id);render()};
+audio.onended=()=>{if(repeat){audio.currentTime=0;audio.play()}else next()};
+audio.ontimeupdate=()=>{$('seek').value=audio.duration?audio.currentTime/audio.duration*1000:0;$('elapsed').textContent=fmt(audio.currentTime);$('duration').textContent=fmt(audio.duration)};
+$('seek').oninput=()=>{if(audio.duration)audio.currentTime=$('seek').value/1000*audio.duration};
+$('volume').oninput=()=>{audio.volume=+$('volume').value;$('volLabel').textContent=Math.round(audio.volume*100)+'%'};
+$('clearQueue').onclick=()=>{queue=[];render()};$('queueLibrary').onclick=()=>{queue=tracks.map(t=>t.id);render()};
+$('search').oninput=render;$('genreFilter').onchange=render;
+$('exportBtn').onclick=()=>{const data=tracks.map(({name,artist,genre})=>({name,artist,genre}));download('misterium-lista-musical.json',JSON.stringify(data,null,2),'application/json')};
+$('backupBtn').onclick=async()=>{const data=await allFiles();const meta=data.map(({kind,name,artist,genre})=>({kind,name,artist,genre}));download('misterium-backup-catalogo.json',JSON.stringify({meta,playlists},null,2),'application/json')};
+$('clearBtn').onclick=async()=>{if(!confirm('Apagar todas as músicas e efeitos armazenados neste navegador? Esta ação não pode ser desfeita.'))return;await new Promise((res,rej)=>{const r=tx('readwrite').clear();r.onsuccess=res;r.onerror=()=>rej(r.error)});queue=[];playlists=[];savePlaylists();audio.pause();audio.removeAttribute('src');await reload();$('currentTitle').textContent='Nenhuma música selecionada';$('currentArtist').textContent='Importe arquivos para começar'};
+function download(name,data,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});
+$('installBtn').onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true}else alert('Abra este painel no Edge ou Chrome por http://localhost:8765 para instalar como aplicativo.')};
+if('serviceWorker'in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
+(async()=>{try{await openDB();playlists=JSON.parse(localStorage.getItem('misterium-playlists')||'[]');await reload()}catch(e){$('saveStatus').textContent='Erro ao iniciar armazenamento local';console.error(e)}})();
+</script>
+</body></html>
