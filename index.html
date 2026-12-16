@@ -64,6 +64,7 @@ input[type=range]{accent-color:var(--cyan)}input[type=file]{display:none}.filela
  <section class="card">
   <h2>Playlists</h2>
   <div class="row"><input id="playlistName" type="text" placeholder="Nome da playlist"><button id="createPlaylist" class="primary">Criar</button></div>
+  <div class="row" style="margin-top:8px"><select id="playlistSelect" aria-label="Playlist de destino" style="flex:1"><option value="">Selecione uma playlist</option></select></div>
   <div class="list" id="playlists"><div class="muted">Nenhuma playlist criada.</div></div>
   <p class="muted" style="font-size:11px">Use “Adicionar” ao lado de uma música para incluí-la na playlist selecionada.</p>
  </section>
@@ -92,14 +93,14 @@ input[type=range]{accent-color:var(--cyan)}input[type=file]{display:none}.filela
  <section class="card">
   <h2>Configuração e segurança</h2>
   <p class="muted">Os arquivos importados ficam armazenados neste navegador e neste computador. Não são enviados para um servidor.</p>
-  <div class="row"><button id="backupBtn">Baixar backup dos dados</button><button id="clearBtn" class="danger">Apagar biblioteca local</button></div>
-  <p class="muted" style="font-size:11px">Faça backups regulares. Limpar os dados do navegador pode apagar sua biblioteca local.</p>
+  <div class="row"><button id="backupBtn">Baixar backup completo</button><label class="filelabel">Restaurar backup<input id="restoreBackup" type="file" accept="application/json,.json"></label><button id="clearBtn" class="danger">Apagar biblioteca local</button></div>
+  <p class="muted" style="font-size:11px">O backup completo inclui músicas e efeitos. O arquivo pode ficar grande; guarde-o em local seguro. A restauração adiciona os itens ao que já existe.</p>
  </section>
 </main>
-<footer>MISTERIUM FM • Versão 1.4 • Projeto local para uso em lives. A saída de áudio para o TikTok ainda precisa ser configurada e testada separadamente.</footer>
+<footer>MISTERIUM FM • Versão 1.5 • Projeto local para uso em lives. A saída de áudio para o TikTok ainda precisa ser configurada e testada separadamente.</footer>
 <script>
 const DB='misterium-fm-db', STORE='files';
-let db, tracks=[], sounds=[], playlists=[], queue=[], currentId=null, autoDJ=false, shuffle=false, repeat=false, installPrompt=null, currentUrl=null;
+let db, tracks=[], sounds=[], playlists=[], queue=[], currentId=null, autoDJ=false, shuffle=false, repeat=false, installPrompt=null, currentUrl=null, selectedPlaylistId='';
 const $=id=>document.getElementById(id), audio=$('audio');
 function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
 function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
@@ -112,19 +113,27 @@ function render(){
  const q=$('search').value.toLowerCase(),g=$('genreFilter').value;
  const visible=tracks.filter(t=>(!q||(t.name+' '+(t.artist||'')).toLowerCase().includes(q))&&(!g||t.genre===g));
  $('trackCount').textContent=tracks.length;$('playlistCount').textContent=playlists.length;$('soundCount').textContent=sounds.length;
- $('library').innerHTML=visible.length?visible.map(t=>`<div class="item ${t.id===currentId?'active':''}"><div class="meta"><strong>${esc(t.name)}</strong><small>${esc(t.genre||'Sem gênero')} • ${fmt(t.duration||0)}</small></div><button data-play="${t.id}">Tocar</button><button data-add="${t.id}">Adicionar</button><button data-del="${t.id}" class="danger">×</button></div>`).join(''):'<div class="muted">Nenhuma música encontrada.</div>';
+ $('library').innerHTML=visible.length?visible.map(t=>`<div class="item ${t.id===currentId?'active':''}"><div class="meta"><strong>${esc(t.name)}</strong><small>${esc(t.genre||'Sem gênero')} • ${fmt(t.duration||0)}</small></div><button data-play="${t.id}">Tocar</button><button data-add="${t.id}">À fila</button><button data-pladd="${t.id}">À playlist</button><button data-del="${t.id}" class="danger">×</button></div>`).join(''):'<div class="muted">Nenhuma música encontrada.</div>';
  $('playlists').innerHTML=playlists.length?playlists.map(p=>`<div class="item"><div class="meta"><strong>${esc(p.name)}</strong><small>${p.ids.length} faixa(s)</small></div><button data-loadpl="${p.id}">Carregar</button><button data-delpl="${p.id}" class="danger">×</button></div>`).join(''):'<div class="muted">Nenhuma playlist criada.</div>';
+ const plSelect=$('playlistSelect'), previous=selectedPlaylistId||plSelect.value;
+ plSelect.innerHTML='<option value="">Selecione uma playlist</option>'+playlists.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+ if(playlists.some(p=>String(p.id)===String(previous)))plSelect.value=previous; else {selectedPlaylistId='';plSelect.value='';}
  $('queue').innerHTML=queue.length?queue.map((id,i)=>{const t=tracks.find(x=>x.id===id);return t?`<div class="item"><div class="meta"><strong>${i+1}. ${esc(t.name)}</strong><small>${esc(t.genre||'')}</small></div><button data-qplay="${i}">Tocar</button><button data-qdel="${i}">×</button></div>`:''}).join(''):'<div class="muted">Fila vazia.</div>';
  $('soundboard').innerHTML=sounds.length?sounds.map(s=>`<div class="item" style="align-items:stretch"><button data-sound="${s.id}" style="flex:1;text-align:left">♫ ${esc(s.name)}<small>Reproduzir efeito</small></button><button data-sounddel="${s.id}" class="danger" title="Remover efeito" aria-label="Remover efeito">Remover</button></div>`).join(''):'<span class="muted">Adicione seus próprios efeitos sonoros.</span>';
 }
 async function reload(){const files=await allFiles();tracks=files.filter(x=>x.kind==='track');sounds=files.filter(x=>x.kind==='sound');render()}
 function getTrack(id){return tracks.find(t=>t.id===id)}
 async function playTrack(id){const t=getTrack(id);if(!t)return;currentId=id;if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=null;}if(t.url){audio.src=t.url;}else{currentUrl=URL.createObjectURL(t.blob);audio.src=currentUrl;}audio.play().catch(()=>{});$('currentTitle').textContent=t.name;$('currentArtist').textContent=t.artist||t.genre||'Biblioteca Misterium';$('playBtn').textContent='Ⅱ';render()}
-function next(){if(!queue.length){if(autoDJ)queue=tracks.map(t=>t.id);else return}let id;if(shuffle&&queue.length>1){const opts=queue.filter(x=>x!==currentId);id=opts[Math.floor(Math.random()*opts.length)]||queue[0]}else{let idx=queue.indexOf(currentId);id=queue[(idx+1)%queue.length]}if(id)playTrack(id)}
+function next(){if(!queue.length&&autoDJ)queue=tracks.map(t=>t.id);if(!queue.length)return;let id;if(shuffle&&queue.length>1){const opts=queue.filter(x=>x!==currentId);id=opts[Math.floor(Math.random()*opts.length)]}else{const idx=queue.indexOf(currentId);if(idx<0)id=queue[0];else if(idx+1<queue.length)id=queue[idx+1];else if(autoDJ)id=queue[0];else id=null;}if(id)playTrack(id);else{$('playBtn').textContent='▶';$('currentTitle').textContent='Fila concluída';$('currentArtist').textContent='Adicione mais músicas ou ative o AutoDJ';}}
 $('musicFiles').addEventListener('change',async e=>{for(const f of e.target.files){if(!f.type.startsWith('audio/'))continue;await putFile({kind:'track',name:f.name.replace(/\.[^.]+$/,''),artist:'',genre:'Outros',duration:0,blob:f,added:Date.now()})}await reload();$('saveStatus').textContent='● Músicas salvas neste navegador';e.target.value=''});
 $('soundFiles').addEventListener('change',async e=>{for(const f of e.target.files){if(f.type.startsWith('audio/'))await putFile({kind:'sound',name:f.name.replace(/\.[^.]+$/,''),blob:f})}await reload();e.target.value=''});
-$('library').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.play)playTrack(+b.dataset.play);if(b.dataset.add){queue.push(+b.dataset.add);render()}if(b.dataset.del){await delFile(+b.dataset.del);tracks=tracks.filter(t=>t.id!==+b.dataset.del);queue=queue.filter(x=>x!==+b.dataset.del);render()}});
-$('playlists').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.loadpl){const p=playlists.find(x=>x.id===+b.dataset.loadpl);queue=[...p.ids];render();if(queue[0])playTrack(queue[0])}if(b.dataset.delpl){playlists=playlists.filter(x=>x.id!==+b.dataset.delpl);savePlaylists();render()}});
+$('library').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.play)playTrack(+b.dataset.play);
+ if(b.dataset.add){queue.push(+b.dataset.add);render()}
+ if(b.dataset.pladd){const chosen=playlists.find(p=>String(p.id)===String($('playlistSelect').value));if(!chosen){alert('Selecione primeiro a playlist de destino.');return;}const id=+b.dataset.pladd;if(!chosen.ids.includes(id))chosen.ids.push(id);savePlaylists();render();$('saveStatus').textContent='● Música adicionada à playlist';}
+ if(b.dataset.del){const id=+b.dataset.del;await delFile(id);tracks=tracks.filter(t=>t.id!==id);queue=queue.filter(x=>x!==id);playlists.forEach(p=>p.ids=p.ids.filter(x=>x!==id));savePlaylists();render()}
+});
+$('playlists').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.loadpl){const p=playlists.find(x=>x.id===+b.dataset.loadpl);if(!p)return;selectedPlaylistId=String(p.id);queue=p.ids.filter(id=>tracks.some(t=>t.id===id));render();if(queue[0])playTrack(queue[0]);}if(b.dataset.delpl){playlists=playlists.filter(x=>x.id!==+b.dataset.delpl);savePlaylists();render()}});
 $('queue').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.qplay!==undefined)playTrack(queue[+b.dataset.qplay]);if(b.dataset.qdel!==undefined){queue.splice(+b.dataset.qdel,1);render()}});
 
 // LINK PLAYER — direct audio streams, YouTube and supported embeds
@@ -197,22 +206,27 @@ $('soundboard').addEventListener('click',async e=>{const b=e.target.closest('but
  if(b.dataset.sounddel){const id=+b.dataset.sounddel;await delFile(id);sounds=sounds.filter(x=>x.id!==id);render();return;}
  if(b.dataset.sound){const s=sounds.find(x=>x.id===+b.dataset.sound);if(s){const a=new Audio(URL.createObjectURL(s.blob));a.volume=audio.volume;a.play().catch(()=>{})}}
 });
-$('createPlaylist').onclick=()=>{const n=$('playlistName').value.trim();if(!n)return;playlists.push({id:Date.now(),name:n,ids:[]});$('playlistName').value='';savePlaylists();render()};
+$('createPlaylist').onclick=()=>{const n=$('playlistName').value.trim();if(!n)return;const id=Date.now()+Math.floor(Math.random()*1000);playlists.push({id,name:n,ids:[]});selectedPlaylistId=String(id);$('playlistName').value='';savePlaylists();render()};
+$('playlistSelect').onchange=()=>{selectedPlaylistId=$('playlistSelect').value};
 function savePlaylists(){localStorage.setItem('misterium-playlists',JSON.stringify(playlists))}
-$('library').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const chosen=playlists[playlists.length-1];if(chosen){chosen.ids.push(+b.dataset.add);savePlaylists();render()}});
+
 $('playBtn').onclick=()=>{if(!audio.src){if(queue[0])playTrack(queue[0]);else if(tracks[0])playTrack(tracks[0].id);return}if(audio.paused){audio.play();$('playBtn').textContent='Ⅱ'}else{audio.pause();$('playBtn').textContent='▶'}};
 $('nextBtn').onclick=next;$('prevBtn').onclick=()=>{if(audio.currentTime>3){audio.currentTime=0}else{let i=queue.indexOf(currentId);if(i>0)playTrack(queue[i-1]);else if(tracks[0])playTrack(tracks[0].id)}};
 $('shuffleBtn').onclick=()=>{shuffle=!shuffle;$('shuffleBtn').textContent='🔀 Aleatório: '+(shuffle?'sim':'não')};
 $('repeatBtn').onclick=()=>{repeat=!repeat;$('repeatBtn').textContent='↻ Repetir: '+(repeat?'sim':'não')};
 $('autodjBtn').onclick=()=>{autoDJ=!autoDJ;$('autodjState').textContent=autoDJ?'Ativado':'Desativado';$('autodjBtn').textContent=autoDJ?'Desativar AutoDJ':'Ativar AutoDJ';if(autoDJ&&!queue.length)queue=tracks.map(t=>t.id);render()};
-audio.onended=()=>{if(repeat){audio.currentTime=0;audio.play()}else next()};
+audio.onended=()=>{if(repeat){audio.currentTime=0;audio.play().catch(()=>{})}else next()};
+audio.onplay=()=>{$('playBtn').textContent='Ⅱ'};audio.onpause=()=>{$('playBtn').textContent='▶'};
 audio.ontimeupdate=()=>{$('seek').value=audio.duration?audio.currentTime/audio.duration*1000:0;$('elapsed').textContent=fmt(audio.currentTime);$('duration').textContent=fmt(audio.duration)};
 $('seek').oninput=()=>{if(audio.duration)audio.currentTime=$('seek').value/1000*audio.duration};
 $('volume').oninput=()=>{audio.volume=+$('volume').value;$('volLabel').textContent=Math.round(audio.volume*100)+'%'};
 $('clearQueue').onclick=()=>{queue=[];render()};$('queueLibrary').onclick=()=>{queue=tracks.map(t=>t.id);render()};
 $('search').oninput=render;$('genreFilter').onchange=render;
 $('exportBtn').onclick=()=>{const data=tracks.map(({name,artist,genre})=>({name,artist,genre}));download('misterium-lista-musical.json',JSON.stringify(data,null,2),'application/json')};
-$('backupBtn').onclick=async()=>{const data=await allFiles();const meta=data.map(({kind,name,artist,genre})=>({kind,name,artist,genre}));download('misterium-backup-catalogo.json',JSON.stringify({meta,playlists},null,2),'application/json')};
+function bytesToBase64(bytes){let binary='';const chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));return btoa(binary)}
+function base64ToBytes(value){const binary=atob(value);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes}
+$('backupBtn').onclick=async()=>{try{const data=await allFiles();const items=[];for(const item of data){const clean={originalId:item.id,kind:item.kind,name:item.name||'',artist:item.artist||'',genre:item.genre||'',duration:item.duration||0,url:item.url||'',added:item.added||Date.now()};if(item.blob){const bytes=new Uint8Array(await item.blob.arrayBuffer());clean.blobBase64=bytesToBase64(bytes);clean.blobType=item.blob.type||'application/octet-stream';}items.push(clean);}const backup={format:'misterium-fm-backup',version:1,createdAt:new Date().toISOString(),items,playlists,savedSources:JSON.parse(localStorage.getItem('misterium-saved-sources')||'[]')};download('misterium-fm-backup-completo.json',JSON.stringify(backup),'application/json');$('saveStatus').textContent='● Backup completo preparado';}catch(err){console.error(err);alert('Não foi possível criar o backup. Verifique o espaço disponível no aparelho.');}};
+$('restoreBackup').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const backup=JSON.parse(await file.text());if(backup.format!=='misterium-fm-backup'||!Array.isArray(backup.items))throw new Error('Formato inválido');if(!confirm(`Restaurar ${backup.items.length} item(ns)? Os itens serão adicionados à biblioteca atual.`))return;const idMap=new Map();for(const item of backup.items){const obj={kind:item.kind,name:item.name,artist:item.artist||'',genre:item.genre||'',duration:item.duration||0,url:item.url||'',added:item.added||Date.now()};if(item.blobBase64)obj.blob=new Blob([base64ToBytes(item.blobBase64)],{type:item.blobType||'application/octet-stream'});const newId=await putFile(obj);if(item.originalId!==undefined)idMap.set(item.originalId,newId);}if(Array.isArray(backup.playlists)){for(const p of backup.playlists){const existing=playlists.some(x=>x.name===p.name);if(!existing)playlists.push({id:Date.now()+Math.floor(Math.random()*100000),name:p.name,ids:(p.ids||[]).map(id=>idMap.get(id)).filter(Boolean)});}}if(Array.isArray(backup.savedSources)){const current=JSON.parse(localStorage.getItem('misterium-saved-sources')||'[]');for(const src of backup.savedSources)if(!current.some(x=>x.url===src.url))current.push(src);localStorage.setItem('misterium-saved-sources',JSON.stringify(current));}savePlaylists();await reload();$('saveStatus').textContent='● Backup restaurado';alert('Backup restaurado. Confira sua biblioteca e playlists.');}catch(err){console.error(err);alert('Não foi possível restaurar: arquivo inválido ou incompatível.');}finally{e.target.value='';}});
 $('clearBtn').onclick=async()=>{if(!confirm('Apagar todas as músicas e efeitos armazenados neste navegador? Esta ação não pode ser desfeita.'))return;await new Promise((res,rej)=>{const r=tx('readwrite').clear();r.onsuccess=res;r.onerror=()=>rej(r.error)});queue=[];playlists=[];savePlaylists();audio.pause();audio.removeAttribute('src');await reload();$('currentTitle').textContent='Nenhuma música selecionada';$('currentArtist').textContent='Importe arquivos para começar'};
 function download(name,data,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});
